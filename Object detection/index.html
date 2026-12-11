@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f4f6f8" />
+  <title>Object Lens — AI Object Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Object Lens home"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>object<span class="brand-light">lens</span></span></a>
+    <div class="topbar-right"><span class="privacy"><span class="privacy-dot"></span>Runs privately in your browser</span><span class="top-divider"></span><span class="version">VISION LAB <b>01</b></span></div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="eyebrow"><span class="eyebrow-line"></span> COMPUTER VISION WORKSPACE</div>
+      <h1>See what's<br class="mobile-break"> <span>in the frame.</span></h1>
+      <p class="intro-copy">Drop in an image. Let AI find the details.</p>
+    </section>
+
+    <section class="workspace" aria-label="Object detection workspace">
+      <div class="image-panel panel">
+        <div class="panel-head"><div class="panel-label"><span class="step">01</span><span>IMAGE SOURCE</span></div><button id="clearButton" class="icon-button" type="button" aria-label="Clear image" title="Clear image" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h12M8 5V3.5h4V5m2 0-.7 11H6.7L6 5m2.5 3v5m3-5v5"/></svg></button></div>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload an image or drop it here">
+          <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <div id="emptyState" class="empty-state">
+            <div class="upload-icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 21V7m0 0-5 5m5-5 5 5M7 20v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg></div>
+            <p class="drop-title">Drop your image here</p>
+            <p class="drop-subtitle">or <button id="browseButton" type="button" class="text-button">browse files</button> to get started</p>
+            <button id="cameraButton" class="camera-button" type="button"><span>▣</span> Use laptop camera</button>
+            <div class="file-types"><span>JPG</span><span>PNG</span><span>WEBP</span><i></i><span>UP TO 20 MB</span></div>
+          </div>
+        <div id="previewWrap" class="preview-wrap" hidden><img id="preview" alt="Image awaiting object detection" /><video id="cameraFeed" autoplay muted playsinline hidden></video><canvas id="overlay" aria-hidden="true"></canvas><div id="imageBadge" class="image-badge">READY TO SCAN</div><div class="camera-controls"><select id="cameraSelect" class="camera-select" aria-label="Select camera" hidden></select><button id="stopCamera" class="stop-camera" type="button" hidden>Stop camera <span>×</span></button></div></div>
+          <div id="loadingState" class="loading-state" hidden><div class="loader-ring"></div><strong id="loadingTitle">Waking up the model</strong><span id="loadingText">This can take a moment on first run</span></div>
+        </div>
+        <div class="panel-foot"><span id="fileInfo">No image selected</span><span class="foot-right"><span class="tiny-lock">⌑</span> No uploads stored</span></div>
+      </div>
+
+      <div class="results-panel panel">
+        <div class="panel-head"><div class="panel-label"><span class="step">02</span><span>DETECTION RESULTS</span></div><span id="resultCount" class="count-pill">—</span></div>
+        <div id="resultsBody" class="results-body">
+          <div id="resultsEmpty" class="results-empty"><div class="target-art"><span class="target-ring ring-one"></span><span class="target-ring ring-two"></span><span class="target-center"></span><span class="target-cross cross-h"></span><span class="target-cross cross-v"></span></div><p class="empty-heading">Your results will land here</p><p class="empty-copy">Add an image and run detection<br>to see what the model finds.</p></div>
+          <div id="resultsContent" class="results-content" hidden><div class="summary-row"><div><span class="summary-kicker">OBJECTS FOUND</span><strong id="summaryTotal">0</strong></div><div class="summary-divider"></div><div><span class="summary-kicker">UNIQUE LABELS</span><strong id="summaryLabels">0</strong></div></div><label class="confidence-control" for="thresholdRange"><span><strong>Minimum confidence</strong><small>Filter out uncertain matches</small></span><input id="thresholdRange" type="range" min="30" max="90" value="50"><b id="thresholdValue">50%</b></label><div id="objectList" class="object-list"></div></div>
+        </div>
+        <div class="results-footer"><div class="model-info"><span class="model-dot"></span><div><strong>COCO-SSD</strong><span>80 object categories</span></div></div><button id="detectButton" class="detect-button" type="button" disabled><span class="button-spark">✳</span><span id="detectLabel">Detect objects</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></button></div>
+      </div>
+    </section>
+
+    <section class="bottom-note"><div class="note-mark">✳</div><p><strong>A little intelligence, a lot of clarity.</strong><span>Object Lens uses a pre-trained vision model to locate and identify everyday objects in your image.</span></p><div class="note-meta"><span>POWERED BY TENSORFLOW.JS</span><span>● &nbsp;ON-DEVICE INFERENCE</span></div></section>
+  </main>
+  <footer><span>OBJECT LENS <span class="footer-muted">/</span> EXPERIMENT 01</span><span>MADE FOR CURIOUS EYES <span class="footer-spark">✳</span></span></footer>
+</body>
+</html>
